@@ -14,7 +14,7 @@
     "digital"
   ],
   "created": "2026-04-19T06:12:51Z",
-  "updated": "2026-04-19T06:12:51Z",
+  "updated": "2026-12-06T22:09:23Z",
   "source": {
     "type": "git",
     "url": "https://github.com/lowRISC/opentitan",
@@ -70,7 +70,7 @@
       "direction": "slave",
       "protocol": "TL-UL",
       "port": "tl_i",
-      "width": 32,
+      "width": 109,
       "description": "TileLink host-to-device interface for register access."
     },
     {
@@ -78,48 +78,442 @@
       "direction": "master",
       "protocol": "TL-UL",
       "port": "tl_o",
-      "width": 32,
+      "width": 66,
       "description": "TileLink device-to-host interface for register access."
-    },
-    {
-      "type": "bus",
-      "direction": "output",
-      "protocol": "TL-UL",
-      "port": "tl_win_o",
-      "width": 32,
-      "description": "TileLink host-to-device interface for windowed access."
-    },
-    {
-      "type": "bus",
-      "direction": "input",
-      "protocol": "TL-UL",
-      "port": "tl_win_i",
-      "width": 32,
-      "description": "TileLink device-to-host interface for windowed access."
-    },
-    {
-      "type": "custom",
-      "direction": "output",
-      "protocol": "usbdev_reg_pkg::usbdev_reg2hw_t",
-      "port": "reg2hw",
-      "width": 43,
-      "description": "Register-to-hardware interface for write operations."
-    },
-    {
-      "type": "custom",
-      "direction": "input",
-      "protocol": "usbdev_reg_pkg::usbdev_hw2reg_t",
-      "port": "hw2reg",
-      "width": 43,
-      "description": "Hardware-to-register interface for read operations."
     },
     {
       "type": "interrupt",
       "direction": "output",
-      "protocol": "generic",
-      "port": "intg_err_o",
+      "protocol": "level",
+      "port": "intr_pkt_received_o",
       "width": 1,
-      "description": "Integrity error output signal for alert generation."
+      "description": "Raised if a packet was received using an OUT or SETUP transaction. This interrupt is directly tied to whether the RX FIFO is empty, so it should be cleared only after handling the FIFO entry. (status interrupt)"
+    },
+    {
+      "type": "interrupt",
+      "direction": "output",
+      "protocol": "level",
+      "port": "intr_pkt_sent_o",
+      "width": 1,
+      "description": "Raised if a packet was sent as part of an IN transaction. This interrupt is directly tied to whether a sent packet has not been acknowledged in the !!in_sent register. It should be cleared only after clearing all bits in the !!in_sent register. (status interrupt)"
+    },
+    {
+      "type": "interrupt",
+      "direction": "output",
+      "protocol": "level",
+      "port": "intr_disconnected_o",
+      "width": 1,
+      "description": "Raised if VBUS is lost or the pullup is disabled, thus the link is disconnected. (event interrupt)"
+    },
+    {
+      "type": "interrupt",
+      "direction": "output",
+      "protocol": "level",
+      "port": "intr_host_lost_o",
+      "width": 1,
+      "description": "Raised if link is active but SOF was not received from host for 4.096 ms. The SOF should be every 1 ms. (event interrupt)"
+    },
+    {
+      "type": "interrupt",
+      "direction": "output",
+      "protocol": "level",
+      "port": "intr_link_reset_o",
+      "width": 1,
+      "description": "Raised if the link is at SE0 longer than 3 us indicating a link reset (host asserts for min 10 ms, device can react after 2.5 us). (event interrupt)"
+    },
+    {
+      "type": "interrupt",
+      "direction": "output",
+      "protocol": "level",
+      "port": "intr_link_suspend_o",
+      "width": 1,
+      "description": "Raised if the line has signaled J for longer than 3ms and is therefore in suspend state. (event interrupt)"
+    },
+    {
+      "type": "interrupt",
+      "direction": "output",
+      "protocol": "level",
+      "port": "intr_link_resume_o",
+      "width": 1,
+      "description": "Raised when the link becomes active again after being suspended. (event interrupt)"
+    },
+    {
+      "type": "interrupt",
+      "direction": "output",
+      "protocol": "level",
+      "port": "intr_av_out_empty_o",
+      "width": 1,
+      "description": "Raised when the Available OUT Buffer FIFO is empty and the device interface is enabled. This interrupt is directly tied to the FIFO status, so the Available OUT Buffer FIFO must be provided with a free buffer before the interrupt can be cleared. (status interrupt)"
+    },
+    {
+      "type": "interrupt",
+      "direction": "output",
+      "protocol": "level",
+      "port": "intr_rx_full_o",
+      "width": 1,
+      "description": "Raised when the RX FIFO is full and the device interface is enabled. This interrupt is directly tied to the FIFO status, so the RX FIFO must have an entry removed before the interrupt is cleared. If the condition is not cleared, the interrupt can re-assert. (status interrupt)"
+    },
+    {
+      "type": "interrupt",
+      "direction": "output",
+      "protocol": "level",
+      "port": "intr_av_overflow_o",
+      "width": 1,
+      "description": "Raised if a write was done to either the Available OUT Buffer FIFO or the Available SETUP Buffer FIFO when the FIFO was full. (event interrupt)"
+    },
+    {
+      "type": "interrupt",
+      "direction": "output",
+      "protocol": "level",
+      "port": "intr_link_in_err_o",
+      "width": 1,
+      "description": "Raised if a packet to an IN endpoint started to be received but was then dropped due to an error. After transmitting the IN payload, the USB device expects a valid ACK handshake packet. This error is raised if either the packet or CRC is invalid, leading to a NAK instead, or if a different token was received. (event interrupt)"
+    },
+    {
+      "type": "interrupt",
+      "direction": "output",
+      "protocol": "level",
+      "port": "intr_rx_crc_err_o",
+      "width": 1,
+      "description": "Raised if a CRC error occurred on a received packet. (event interrupt)"
+    },
+    {
+      "type": "interrupt",
+      "direction": "output",
+      "protocol": "level",
+      "port": "intr_rx_pid_err_o",
+      "width": 1,
+      "description": "Raised if an invalid Packet IDentifier (PID) was received. (event interrupt)"
+    },
+    {
+      "type": "interrupt",
+      "direction": "output",
+      "protocol": "level",
+      "port": "intr_rx_bitstuff_err_o",
+      "width": 1,
+      "description": "Raised if an invalid bitstuffing was received. (event interrupt)"
+    },
+    {
+      "type": "interrupt",
+      "direction": "output",
+      "protocol": "level",
+      "port": "intr_frame_o",
+      "width": 1,
+      "description": "Raised when the USB frame number is updated with a valid SOF. (event interrupt)"
+    },
+    {
+      "type": "interrupt",
+      "direction": "output",
+      "protocol": "level",
+      "port": "intr_powered_o",
+      "width": 1,
+      "description": "Raised if VBUS is applied. (event interrupt)"
+    },
+    {
+      "type": "interrupt",
+      "direction": "output",
+      "protocol": "level",
+      "port": "intr_link_out_err_o",
+      "width": 1,
+      "description": "Raised if a packet to an OUT endpoint started to be received but was then dropped due to an error. This error is raised if the data toggle, token, packet and/or CRC are invalid, or if the appropriate Available OUT Buffer FIFO is empty and/or the Received Buffer FIFO is full when a packet should have been received. Attempting to perform an OUT transaction to an endpoint that is stalled, i.e. its control bit in `out_stall` is set, will also cause this error to be raised. (event interrupt)"
+    },
+    {
+      "type": "interrupt",
+      "direction": "output",
+      "protocol": "level",
+      "port": "intr_av_setup_empty_o",
+      "width": 1,
+      "description": "Raised when the Available SETUP Buffer FIFO is empty and the device interface is enabled. This interrupt is directly tied to the FIFO status, so the Available SETUP Buffer FIFO must be provided with a free buffer before the interrupt can be cleared. (status interrupt)"
+    },
+    {
+      "name": "alerts",
+      "type": "alert",
+      "protocol": "prim_alert",
+      "description": "Alert senders: fatal_fault",
+      "signals": [
+        {
+          "name": "alert_rx_i",
+          "direction": "input",
+          "width": 4
+        },
+        {
+          "name": "alert_tx_o",
+          "direction": "output",
+          "width": 2
+        }
+      ]
+    },
+    {
+      "name": "usb_dp",
+      "type": "io",
+      "direction": "inout",
+      "description": "USB data D+",
+      "signals": [
+        {
+          "name": "cio_usb_dp_i",
+          "direction": "input",
+          "width": 1
+        },
+        {
+          "name": "cio_usb_dp_o",
+          "direction": "output",
+          "width": 1
+        },
+        {
+          "name": "cio_usb_dp_en_o",
+          "direction": "output",
+          "width": 1
+        }
+      ]
+    },
+    {
+      "name": "usb_dn",
+      "type": "io",
+      "direction": "inout",
+      "description": "USB data D-",
+      "signals": [
+        {
+          "name": "cio_usb_dn_i",
+          "direction": "input",
+          "width": 1
+        },
+        {
+          "name": "cio_usb_dn_o",
+          "direction": "output",
+          "width": 1
+        },
+        {
+          "name": "cio_usb_dn_en_o",
+          "direction": "output",
+          "width": 1
+        }
+      ]
+    },
+    {
+      "name": "sense",
+      "type": "io",
+      "direction": "input",
+      "description": "USB host VBUS sense",
+      "signals": [
+        {
+          "name": "cio_sense_i",
+          "direction": "input",
+          "width": 1
+        }
+      ]
+    },
+    {
+      "name": "usb_rx_d",
+      "type": "signal",
+      "protocol": "logic",
+      "description": "USB RX data from an external differential receiver, if available",
+      "signals": [
+        {
+          "name": "usb_rx_d_i",
+          "direction": "input",
+          "width": 1
+        }
+      ]
+    },
+    {
+      "name": "usb_tx_d",
+      "type": "signal",
+      "protocol": "logic",
+      "description": "USB transmit data value (not used if usb_tx_se0 is set)",
+      "signals": [
+        {
+          "name": "usb_tx_d_o",
+          "direction": "output",
+          "width": 1
+        }
+      ]
+    },
+    {
+      "name": "usb_tx_se0",
+      "type": "signal",
+      "protocol": "logic",
+      "description": "Force transmission of a USB single-ended zero (i.e. both D+ and D- are low) regardless of usb_tx_d",
+      "signals": [
+        {
+          "name": "usb_tx_se0_o",
+          "direction": "output",
+          "width": 1
+        }
+      ]
+    },
+    {
+      "name": "usb_tx_use_d_se0",
+      "type": "signal",
+      "protocol": "logic",
+      "description": "Use the usb_tx_d and usb_tx_se0 TX interface, instead of usb_dp_o and usb_dn_o",
+      "signals": [
+        {
+          "name": "usb_tx_use_d_se0_o",
+          "direction": "output",
+          "width": 1
+        }
+      ]
+    },
+    {
+      "name": "usb_dp_pullup",
+      "type": "signal",
+      "protocol": "logic",
+      "description": "USB D+ pullup control",
+      "signals": [
+        {
+          "name": "usb_dp_pullup_o",
+          "direction": "output",
+          "width": 1
+        }
+      ]
+    },
+    {
+      "name": "usb_dn_pullup",
+      "type": "signal",
+      "protocol": "logic",
+      "description": "USB D- pullup control",
+      "signals": [
+        {
+          "name": "usb_dn_pullup_o",
+          "direction": "output",
+          "width": 1
+        }
+      ]
+    },
+    {
+      "name": "usb_rx_enable",
+      "type": "signal",
+      "protocol": "logic",
+      "description": "USB differential receiver enable",
+      "signals": [
+        {
+          "name": "usb_rx_enable_o",
+          "direction": "output",
+          "width": 1
+        }
+      ]
+    },
+    {
+      "name": "usb_ref_val",
+      "type": "signal",
+      "protocol": "logic",
+      "description": "This indicates that USB timing reference signal 'usb_ref_pulse' is valid",
+      "signals": [
+        {
+          "name": "usb_ref_val_o",
+          "direction": "output",
+          "width": 1
+        }
+      ]
+    },
+    {
+      "name": "usb_ref_pulse",
+      "type": "signal",
+      "protocol": "logic",
+      "description": "USB timing reference signal. This signal pulses for a single 48MHz clock every 1ms USB frame",
+      "signals": [
+        {
+          "name": "usb_ref_pulse_o",
+          "direction": "output",
+          "width": 1
+        }
+      ]
+    },
+    {
+      "name": "usb_aon_suspend_req",
+      "type": "signal",
+      "protocol": "logic",
+      "description": "Request to activate the AON/Wake module and take control of the USB pullups",
+      "signals": [
+        {
+          "name": "usb_aon_suspend_req_o",
+          "direction": "output",
+          "width": 1
+        }
+      ]
+    },
+    {
+      "name": "usb_aon_wake_ack",
+      "type": "signal",
+      "protocol": "logic",
+      "description": "Acknowledge a wake signal from the AON/Wake and relinquish control of the USB pullups",
+      "signals": [
+        {
+          "name": "usb_aon_wake_ack_o",
+          "direction": "output",
+          "width": 1
+        }
+      ]
+    },
+    {
+      "name": "usb_aon_bus_reset",
+      "type": "signal",
+      "protocol": "logic",
+      "description": "Indicates that the reason for waking was that a USB Bus Reset occurred",
+      "signals": [
+        {
+          "name": "usb_aon_bus_reset_i",
+          "direction": "input",
+          "width": 1
+        }
+      ]
+    },
+    {
+      "name": "usb_aon_sense_lost",
+      "type": "signal",
+      "protocol": "logic",
+      "description": "Indicates that the reason for waking was that the VBUS/SENSE signal became deasserted",
+      "signals": [
+        {
+          "name": "usb_aon_sense_lost_i",
+          "direction": "input",
+          "width": 1
+        }
+      ]
+    },
+    {
+      "name": "usb_aon_bus_not_idle",
+      "type": "signal",
+      "protocol": "logic",
+      "description": "Indicates that the reason for waking was that the USB is in a non-idle state",
+      "signals": [
+        {
+          "name": "usb_aon_bus_not_idle_i",
+          "direction": "input",
+          "width": 1
+        }
+      ]
+    },
+    {
+      "name": "usb_aon_wake_detect_active",
+      "type": "signal",
+      "protocol": "logic",
+      "description": "Indicates that the external AON/Wake module is active and controlling the USB pullups",
+      "signals": [
+        {
+          "name": "usb_aon_wake_detect_active_i",
+          "direction": "input",
+          "width": 1
+        }
+      ]
+    },
+    {
+      "name": "ram_cfg",
+      "type": "signal",
+      "protocol": "prim_ram_1p_pkg::ram_1p_cfg",
+      "description": "req_rsp rsp",
+      "signals": [
+        {
+          "name": "ram_cfg_i",
+          "direction": "input",
+          "width": 13
+        },
+        {
+          "name": "ram_cfg_o",
+          "direction": "output",
+          "width": 1
+        }
+      ]
     }
   ],
   "parameters": [
@@ -193,29 +587,33 @@
   },
   "dependencies": [
     {
-      "name": "prim_assert",
-      "type": "library",
-      "description": "Assertion library for design verification."
+      "name": "opentitan-prim",
+      "type": "ip",
+      "fileset": "lowrisc:prim:edge_detector"
     },
     {
-      "name": "tlul_pkg",
-      "type": "library",
-      "description": "TileLink Ultra-Lite protocol package."
+      "name": "opentitan-prim",
+      "type": "ip",
+      "fileset": "lowrisc:prim:ram_1p_adv"
     },
     {
-      "name": "usbdev_reg_pkg",
-      "type": "library",
-      "description": "Register package for USB device controller."
+      "name": "opentitan-prim",
+      "type": "ip",
+      "fileset": "rtl"
     },
     {
-      "name": "usbdev_pkg",
-      "type": "library",
-      "description": "USB device controller package."
+      "name": "opentitan-tlul",
+      "type": "ip",
+      "fileset": "lowrisc:tlul:socket_1n"
     },
     {
-      "name": "usb_consts_pkg",
-      "type": "library",
-      "description": "USB constants package."
+      "name": "opentitan-tlul",
+      "type": "ip",
+      "fileset": "rtl"
+    },
+    {
+      "name": "lowrisc:prim:flop",
+      "type": "virtual"
     }
   ],
   "test": {
@@ -3153,5 +3551,52 @@
       "kind": "window",
       "size_bytes": 2048
     }
-  ]
+  ],
+  "filesets": {
+    "lowrisc:ip:usb_fs_nb_pe": {
+      "type": "rtl",
+      "files": [
+        "rtl/usb_consts_pkg.sv",
+        "rtl/usb_fs_nb_in_pe.sv",
+        "rtl/usb_fs_nb_out_pe.sv",
+        "rtl/usb_fs_nb_pe.sv",
+        "rtl/usb_fs_rx.sv",
+        "rtl/usb_fs_tx.sv",
+        "rtl/usb_fs_tx_mux.sv"
+      ],
+      "depends": [
+        "opentitan-prim",
+        "lowrisc:prim:flop"
+      ]
+    },
+    "rtl": {
+      "type": "rtl",
+      "files": [
+        "rtl/usbdev_reg_pkg.sv",
+        "rtl/usbdev_reg_top.sv",
+        "rtl/usbdev_usbif.sv",
+        "rtl/usbdev_linkstate.sv",
+        "rtl/usbdev_iomux.sv",
+        "rtl/usbdev_counter.sv",
+        "rtl/usbdev_aon_wake.sv",
+        "rtl/usbdev.sv"
+      ],
+      "depends": [
+        "opentitan-prim",
+        "opentitan-tlul",
+        "lowrisc:tlul:socket_1n",
+        "lowrisc:prim:edge_detector",
+        "lowrisc:prim:ram_1p_adv",
+        "lowrisc:ip:usb_fs_nb_pe",
+        "lowrisc:ip:usbdev_pkg"
+      ]
+    },
+    "lowrisc:ip:usbdev_pkg": {
+      "type": "rtl",
+      "files": [
+        "rtl/usbdev_pkg.sv"
+      ]
+    }
+  },
+  "top_module": "usbdev"
 }
